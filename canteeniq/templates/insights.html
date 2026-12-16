@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block sub %}Explainable AI: what the model relies on, where it errs, and why alerts were raised. Importance is NOT proof of cause.{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-6"><div class="cardx"><h6>Feature importance (permutation, % of total)</h6><div class="chart-box"><canvas id="c1"></canvas></div><div class="small text-muted" id="cav"></div></div></div>
+<div class="col-lg-6"><div class="cardx"><h6>Holdout error by item (WAPE %)</h6><div class="chart-box"><canvas id="c2"></canvas></div></div></div></div>
+<div class="row"><div class="col-lg-6"><div class="cardx"><h6>Holdout error by subset (WAPE %)</h6><div class="table-wrap"><table class="table table-sm" id="bt"></table></div></div></div>
+<div class="col-lg-6"><div class="cardx"><div class="d-flex justify-content-between"><h6>Risk alerts and their reasons</h6><button class="btn btn-sm btn-outline-secondary" onclick="gen()">Re-analyse</button></div><div id="al" class="small"></div></div></div></div>
+<div class="cardx"><h6>How to read a recommendation</h6><p class="small mb-0">Open the <a href="/optimizer">Preparation Optimizer</a>: each recommendation lists the critical ratio, the percentile of demand used, safety caps, stock and capacity effects. The <a href="/forecast">Demand Forecast</a> page lists what-if effects of event, exam and weather on each prediction.</p></div>
+{% endblock %}
+{% block scripts %}<script>
+async function load(){try{const e=await api('/api/explain',{},true);const k=Object.keys(e.importance).sort((a,b)=>e.importance[b]-e.importance[a]);
+ chart('c1','bar',k,[{label:'Importance %',data:k.map(x=>e.importance[x]),color:'#12a594'}],{extra:{indexAxis:'y'}});$('cav').textContent=e.caveat;
+ const it=e.breakdown.by_item;chart('c2','bar',Object.keys(it),[{label:'WAPE %',data:Object.values(it),color:'#0f2a43'}]);
+ const rows=[];for(const g in e.breakdown)for(const k in e.breakdown[g])if(g!=='by_item')rows.push({g:g.replace('by_',''),k:k,v:e.breakdown[g][k]});table('bt',[{t:'Subset',k:'g'},{t:'Value',k:'k'},{t:'WAPE %',k:'v'}],rows);}catch(x){$('cav').textContent='Train a model first.';}
+ const a=await api('/api/alerts');$('al').innerHTML=a.length?a.map(x=>`<div class="mb-2">${badge(x.severity)} <b>${esc(x.message)}</b><button class="btn btn-sm btn-outline-secondary py-0 ms-2" onclick="resolveAlert(${x.id},load)">Resolve</button><div class="text-muted">Reason: ${esc(x.reason)}</div></div>`).join(''):'<span class="text-muted">No alerts. Press Re-analyse.</span>';}
+async function gen(){await api('/api/alerts/generate',{method:'POST'});load();}load();</script>{% endblock %}

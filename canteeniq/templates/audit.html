@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block sub %}Sign-ins, failures, lockouts and every change, with the user and time. Passwords and record contents are never stored here.{% endblock %}
+{% block content %}<div class="cardx"><div class="d-flex flex-wrap gap-2 mb-2 align-items-center"><h6 class="me-auto mb-0">Activity</h6>
+<input class="form-control form-control-sm w-auto" id="q" placeholder="Search user / action / detail" oninput="clearTimeout(window._t);window._t=setTimeout(load,300)">
+<a class="btn btn-sm btn-teal" id="dl" href="/api/audit?format=csv&limit=5000">Download CSV</a></div>
+<div class="table-wrap"><table class="table table-sm" id="t"></table></div></div>{% endblock %}
+{% block scripts %}<script>
+async function load(){const q=encodeURIComponent($('q').value);const r=await api('/api/audit?limit=300&q='+q);
+ table('t',[{t:'Time (UTC)',k:'ts'},{t:'User',k:'username'},{t:'Action',f:x=>badge(x.action,/fail|lock|denied/.test(x.action)?'critical':/login|logout/.test(x.action)?'info':'Low')},{t:'Detail',k:'detail'},{t:'IP',k:'ip'}],r,'No activity recorded yet.');}
+load();</script>{% endblock %}

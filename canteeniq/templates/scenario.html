@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block sub %}<span class="sim-badge">SIMULATION</span> What-if testing. Nothing here changes real records; results are clearly marked as simulated.{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-4"><div class="cardx"><h6>Scenario setup</h6><form id="f" class="row g-2 needs-validation" novalidate onsubmit="go(event)">
+<div class="col-12"><select class="form-select" name="item_id" id="it" required></select></div>
+<div class="col-6"><input type="date" class="form-control" name="service_date" id="dt" required></div><div class="col-6"><select class="form-select" name="meal_slot">{% for s in meal_slots %}<option>{{s}}</option>{% endfor %}</select></div>
+<div class="col-12"><label class="form-label">Quick presets</label><div class="d-flex flex-wrap gap-1">
+<button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({demand_pct:10})">+10% demand</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({demand_pct:20})">+20%</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({demand_pct:30})">+30%</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({demand_pct:-15})">−15%</button>
+<button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({event:0})">Cancel event</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({weather:'Rainy'})">Rainy</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({capacity_pct:-30})">Capacity −30%</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="pre({cost_pct:25})">Cost +25%</button></div></div>
+<div class="col-6"><label class="form-label">Demand change %</label><input type="number" step="1" class="form-control" name="demand_pct" value="0"></div>
+<div class="col-6"><label class="form-label">Capacity change %</label><input type="number" step="1" class="form-control" name="capacity_pct" value="0"></div>
+<div class="col-6"><label class="form-label">Prep-cost change %</label><input type="number" step="1" class="form-control" name="cost_pct" value="0"></div>
+<div class="col-6"><label class="form-label">Shortage penalty ×</label><input type="number" step="0.1" min="0" class="form-control" name="shortage_mult" value="1"></div>
+<div class="col-6"><label class="form-label">Event</label><select class="form-select" name="event"><option value="auto">As planned</option><option value="0">Cancelled / none</option><option value="1">Event happens</option></select></div>
+<div class="col-6"><label class="form-label">Weather</label><select class="form-select" name="weather"><option value="">As base</option>{% for w in weather %}<option>{{w}}</option>{% endfor %}</select></div>
+<div class="col-12"><button class="btn btn-teal w-100">Run simulation</button></div></form></div></div>
+<div class="col-lg-8"><div id="res" style="display:none"><div class="cardx"><h6>Base vs scenario <span class="sim-badge">SIMULATED</span></h6><div class="table-wrap"><table class="table" id="t"></table></div><div class="chart-box" style="height:240px"><canvas id="c"></canvas></div><div class="small text-muted" id="n"></div></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+$('dt').value=tomorrow();fillItems('it');
+function pre(o){const f=$('f');f.demand_pct.value=o.demand_pct??0;f.capacity_pct.value=o.capacity_pct??0;f.cost_pct.value=o.cost_pct??0;f.event.value=o.event===undefined?'auto':o.event;f.weather.value=o.weather||'';}
+async function go(e){e.preventDefault();if(!mustValid('f'))return;try{const r=await api('/api/scenario',{method:'POST',body:formData('f')});$('res').style.display='block';const b=r.base,s=r.simulated;
+ const rows=[['Predicted demand',num(b.predicted_demand,0),num(s.predicted_demand,0)],['Recommended preparation',b.recommended_prep,s.recommended_prep],['Expected excess',num(b.expected_excess),num(s.expected_excess)],['Possible shortage',num(b.expected_shortage),num(s.expected_shortage)],['Expected cost',rs(b.expected_cost),rs(s.expected_cost)],['Capacity',b.capacity,s.capacity],['Event / weather',(b.event_flag?'Event':'No event')+' / '+b.weather,(s.event_flag?'Event':'No event')+' / '+s.weather]];
+ table('t',[{t:'Measure',k:0},{t:'Original forecast & plan',k:1},{t:'Simulated scenario <span class="sim-badge">SIM</span>',k:2}],rows.map(x=>({0:x[0],1:x[1],2:x[2]})));
+ chart('c','bar',['Predicted demand','Recommended prep'],[{label:'Original',data:[b.predicted_demand,b.recommended_prep],color:'#0f2a43'},{label:'Simulated',data:[s.predicted_demand,s.recommended_prep],color:'#6f42c1'}]);
+ $('n').innerHTML=`<b>${esc(r.label)}.</b> Change in prep: ${r.delta.recommended_prep>=0?'+':''}${r.delta.recommended_prep} units; change in expected cost: ${r.delta.expected_cost>=0?'+':''}Rs ${num(r.delta.expected_cost,0)}.`;}catch(x){}}
+</script>{% endblock %}

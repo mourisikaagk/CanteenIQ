@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block sub %}Stock movements, low-stock warnings, reconciliation and the reconciled item ledger (prepared = sold + leftover).{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-7"><div class="cardx"><h6>Current stock</h6><div class="table-wrap"><table class="table table-sm" id="t"></table></div></div></div>
+<div class="col-lg-5"><div class="cardx"><h6>Record stock movement</h6><form id="f" class="row g-2 needs-validation" novalidate onsubmit="txn(event)">
+<div class="col-12"><label class="form-label">Item</label><select class="form-select" name="item_id" id="it" required></select></div>
+<div class="col-6"><label class="form-label">Type</label><select class="form-select" name="txn_type"><option value="opening">Opening stock (set)</option><option value="received" selected>Stock received</option><option value="consumed">Stock consumed</option><option value="adjustment">Adjustment (+/−)</option></select></div>
+<div class="col-6"><label class="form-label">Quantity</label><input class="form-control" type="number" step="any" name="quantity" required></div>
+<div class="col-12"><input class="form-control" name="note" placeholder="Note (optional)"></div><div class="col-12"><button class="btn btn-teal">Save movement</button></div></form>
+<hr><h6>Stock reconciliation</h6><form id="r" class="row g-2" onsubmit="recon(event)"><div class="col-6"><select class="form-select" name="item_id" id="it2" required></select></div>
+<div class="col-6"><input class="form-control" type="number" min="0" step="any" name="physical_count" placeholder="Physical count" required></div><div class="col-12"><button class="btn btn-outline-secondary btn-sm">Reconcile with physical count</button></div></form>
+<hr><h6>Reorder level</h6><form id="ro" class="row g-2" onsubmit="reorder(event)"><div class="col-6"><select class="form-select" name="item_id" id="it3" required></select></div><div class="col-6"><input class="form-control" type="number" min="0" name="reorder_level" placeholder="Level" required></div><div class="col-12"><button class="btn btn-outline-secondary btn-sm">Update</button></div></form></div></div></div>
+<div class="cardx"><h6>Reconciled item ledger (FR-01) &amp; stock-out censoring (FR-03)</h6><p class="small text-muted" id="rule"></p><div class="table-wrap"><table class="table table-sm" id="led"></table></div>
+<h6 class="mt-3">Most recent censored (sold-out) records</h6><div class="table-wrap"><table class="table table-sm" id="cen"></table></div></div>
+<div class="cardx"><h6>Inventory history</h6><div class="table-wrap"><table class="table table-sm" id="h"></table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+async function load(){const s=await api('/api/inventory');table('t',[{t:'Item',k:'name'},{t:'Stock',f:r=>num(r.current_stock,0)},{t:'Reorder',f:r=>num(r.reorder_level,0)},{t:'Status',f:r=>badge(r.status)},{t:'Updated',k:'updated_at'}],s);
+ const h=await api('/api/inventory/history');table('h',[{t:'Date',k:'txn_date'},{t:'Item',k:'item'},{t:'Type',k:'txn_type'},{t:'Change',f:r=>num(r.quantity,1)},{t:'Balance',f:r=>num(r.balance_after,1)},{t:'Note',k:'note'}],h,'No stock movements yet');
+ const l=await api('/api/ledger');$('rule').textContent=l.rule||'';
+ table('led',[{t:'Item',k:'item'},{t:'Records',k:'records'},{t:'Prepared',k:'prepared'},{t:'Sold',k:'sold'},{t:'Leftover',k:'leftover'},{t:'Unreconciled',k:'unreconciled'},{t:'OK?',f:r=>r.reconciled?badge('OK'):badge('critical')},{t:'Censored days',k:'censored_days'},{t:'Censored %',k:'censored_pct'}],l.ledger);
+ table('cen',[{t:'Date',k:'service_date'},{t:'Item',k:'item'},{t:'Slot',k:'meal_slot'},{t:'Prepared',k:'prepared'},{t:'Sold',k:'sold'},{t:'Leftover',k:'leftover'}],l.censored_examples);}
+(async()=>{for(const i of ['it','it2','it3'])await fillItems(i);load();})();
+async function txn(e){e.preventDefault();if(!mustValid('f'))return;try{const r=await api('/api/inventory/txn',{method:'POST',body:formData('f')});toast('Saved. New balance: '+r.balance);load();}catch(x){}}
+async function recon(e){e.preventDefault();try{const r=await api('/api/inventory/reconcile',{method:'POST',body:formData('r')});toast(`Variance ${r.variance>0?'+':''}${r.variance} (system ${r.system_before} → physical ${r.physical})`,r.variance===0?'success':'warning');load();}catch(x){}}
+async function reorder(e){e.preventDefault();try{await api('/api/inventory/reorder',{method:'POST',body:formData('ro')});toast('Updated');load();}catch(x){}}
+</script>{% endblock %}

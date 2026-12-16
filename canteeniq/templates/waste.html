@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block sub %}Leftover quantity, waste %, estimated waste cost (leftover × preparation cost) and practical reduction suggestions.{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3"><select class="form-select w-auto" id="fd" onchange="load()"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="">All history</option></select></div>
+<div class="row g-3 mb-3" id="k"></div>
+<div class="row"><div class="col-lg-7"><div class="cardx"><h6>Waste cost by item</h6><div class="chart-box"><canvas id="c1"></canvas></div></div></div>
+<div class="col-lg-5"><div class="cardx"><h6>Waste-reduction suggestions</h6><div id="sg"></div></div></div></div>
+<div class="cardx"><h6>Frequently wasted items &amp; risk</h6><div class="table-wrap"><table class="table table-sm" id="t"></table></div><div class="small text-muted" id="cn"></div></div>
+<div class="cardx"><h6>Waste trend</h6><div class="chart-box"><canvas id="c2"></canvas></div></div>
+{% endblock %}
+{% block scripts %}<script>
+async function load(){const d=await api('/api/waste?days='+$('fd').value);const t=d.totals;
+ $('k').innerHTML=kpi('Prepared',num(t.prepared,0))+kpi('Leftover',num(t.leftover,0),'warn')+kpi('Waste %',num(t.waste_pct)+'%','warn')+kpi('Est. waste cost',rs(t.waste_cost),'bad');
+ chart('c1','bar',d.items.map(i=>i.item),[{label:'Waste cost (Rs)',data:d.items.map(i=>i.waste_cost),color:'#dc3545'}]);
+ table('t',[{t:'Item',k:'item'},{t:'Prepared',k:'prepared'},{t:'Sold',k:'sold'},{t:'Leftover',k:'leftover'},{t:'Waste %',f:r=>num(r.waste_pct)},{t:'Waste cost',f:r=>rs(r.waste_cost)},{t:'Risk',f:r=>badge(r.risk,'risk-'+r.risk)}],d.items);
+ $('cn').textContent=d.cost_note||'';$('sg').innerHTML=explainList(d.suggestions||[]);
+ const w=await api('/api/analytics/waste_trend',{},true);chart('c2','line',w.labels,[{label:'Waste %',data:w.series['Waste %'],color:'#dc3545'}]);}
+load();</script>{% endblock %}

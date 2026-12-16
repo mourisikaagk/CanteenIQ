@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block sub %}Live figures calculated from the database (last 30 days of recorded service).{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3" id="kpis"></div>
+<div class="row"><div class="col-lg-8"><div class="cardx"><h6>Daily sold vs prepared vs leftover (last 30 days)</h6><div class="chart-box"><canvas id="c1"></canvas></div></div></div>
+<div class="col-lg-4"><div class="cardx"><h6>Important insights</h6><div id="insights" class="small text-muted">Loading…</div></div></div></div>
+<div class="row"><div class="col-lg-7"><div class="cardx"><h6>Upcoming demand forecast <span id="fdate" class="text-muted fw-normal"></span></h6><div class="table-wrap"><table class="table table-sm" id="tf"></table></div><div class="small text-muted" id="fnote"></div></div></div>
+<div class="col-lg-5"><div class="cardx"><div class="d-flex justify-content-between"><h6>Risk &amp; waste alerts</h6><button class="btn btn-sm btn-outline-secondary" onclick="genAlerts()">Refresh alerts</button></div><div id="alerts" class="small"></div></div></div></div>
+<div class="cardx"><h6>Inventory status</h6><div class="table-wrap"><table class="table table-sm" id="ti"></table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+async function load(){
+  const d=await api('/api/dashboard');
+  $('kpis').innerHTML=kpi('Food items',d.items)+kpi('Prepared (30d)',num(d.prepared,0))+kpi('Sold (30d)',num(d.sold,0))+kpi('Leftover (30d)',num(d.leftover,0),'warn')+kpi('Est. waste cost',rs(d.waste_cost),'bad')+kpi('Waste %',num(d.waste_pct)+'%','warn')+kpi('Censored (stock-out) records',num(d.censored_pct)+'%');
+  const a=await api('/api/analytics/daily?days=30',{},true);
+  chart('c1','line',a.labels,[{label:'Prepared',data:a.series.Prepared||[],color:'#0f2a43'},{label:'Sold',data:a.series.Sold||[],color:'#12a594'},{label:'Leftover',data:a.series.Leftover||[],color:'#dc3545'}]);
+  $('insights').innerHTML=(d.insights&&d.insights.length)?explainList(d.insights):'No insights yet.';
+  if(d.forecast){$('fdate').textContent='for '+d.forecast_date;
+    table('tf',[{t:'Item',k:'item'},{t:'Forecast units (both slots)',f:r=>num(r.predicted,0)},{t:'Expected shortage',f:r=>num(r.expected_shortage)},{t:'Shortage risk',f:r=>badge(r.shortage_risk,'risk-'+r.shortage_risk)}],d.forecast);
+    $('fnote').textContent='Model: '+d.model.name+' '+d.model.version+' · holdout WAPE '+num(d.model.test_wape)+'% (synthetic data).';}
+  else table('tf',[],[],'No trained model yet — run train_model.py or use Settings → Retrain.');
+  $('alerts').innerHTML=d.alerts.length?d.alerts.map(a=>`<div class="mb-2">${badge(a.severity)} <b>${esc(a.message)}</b><button class="btn btn-sm btn-outline-secondary py-0 ms-2" onclick="resolveAlert(${a.id},load)">Resolve</button><div class="text-muted">${esc(a.reason)}</div></div>`).join(''):'<span class="text-muted">No active alerts. Press “Refresh alerts” to analyse.</span>';
+  table('ti',[{t:'Item',k:'name'},{t:'Stock',f:r=>num(r.current_stock,0)},{t:'Reorder level',f:r=>num(r.reorder_level,0)},{t:'Status',f:r=>badge(r.status)}],d.inventory);
+}
+async function genAlerts(){const r=await api('/api/alerts/generate',{method:'POST'});toast(r.generated+' alerts generated');load();}
+load();
+</script>{% endblock %}

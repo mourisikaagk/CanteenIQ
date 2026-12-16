@@ -1,0 +1,8 @@
+{% extends "auth_base.html" %}{% set title = 'First-time setup' %}
+{% block body %}<p class="small text-muted">No account exists yet. Create the <b>manager</b> account. You can add viewer accounts later on the Users page.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="mb-3"><label class="form-label">Username (3–32 letters, digits . - _)</label><input class="form-control" name="username" required minlength="3" maxlength="32" autofocus></div>
+<div class="mb-3"><label class="form-label">Email (optional – needed only for password-reset emails)</label><input class="form-control" type="email" name="email" maxlength="120"></div>
+<div class="mb-3"><label class="form-label">Password (min 8 characters)</label><input class="form-control" type="password" name="password" required minlength="8" autocomplete="new-password"></div>
+<div class="mb-3"><label class="form-label">Confirm password</label><input class="form-control" type="password" name="confirm" required minlength="8" autocomplete="new-password"></div>
+<button class="btn btn-teal w-100">Create manager account</button></form>{% endblock %}

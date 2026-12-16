@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block sub %}Recommends how much to PREPARE (not the same as predicted demand) by balancing waste cost against lost-sales cost. Fully transparent: see the maths and assumptions below.{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-4"><div class="cardx"><h6>Recommendation inputs</h6><form id="f" class="row g-2 needs-validation" novalidate onsubmit="go(event)">
+<div class="col-12"><select class="form-select" name="item_id" id="it" required></select></div>
+<div class="col-6"><input type="date" class="form-control" name="service_date" id="dt" required></div>
+<div class="col-6"><select class="form-select" name="meal_slot">{% for s in meal_slots %}<option>{{s}}</option>{% endfor %}</select></div>
+<div class="col-6"><label class="form-label">Shortage penalty ×</label><input type="number" step="0.1" min="0" class="form-control" name="shortage_mult" value="1"></div>
+<div class="col-6"><label class="form-label">Perishability override</label><input type="number" step="0.01" min="0" max="1" class="form-control" name="perishability_override" placeholder="item default"></div>
+<div class="col-6"><label class="form-label">Stock in hand</label><input type="number" min="0" class="form-control" name="stock" placeholder="from inventory"></div>
+<div class="col-6"><label class="form-label">Event</label><select class="form-select" name="event_flag"><option value="auto">From calendar</option><option value="1">Yes</option><option value="0">No</option></select></div>
+<div class="col-12"><hr class="my-1"><label class="form-label">Manager override (FR-05)</label></div>
+<div class="col-5"><input type="number" min="0" class="form-control" name="override_qty" placeholder="Qty"></div><div class="col-7"><input class="form-control" name="override_reason" placeholder="Reason (e.g. unplanned visitors)"></div>
+<div class="col-12"><button class="btn btn-teal w-100">Recommend</button></div></form></div></div>
+<div class="col-lg-8"><div id="res" style="display:none"><div class="row g-3 mb-3" id="k"></div><div class="cardx"><h6>Explanation</h6><div id="ex"></div><div id="ov"></div><div class="small text-muted" id="as"></div></div></div></div></div>
+<div class="cardx"><div class="d-flex flex-wrap gap-2 align-items-end mb-2"><h6 class="me-auto">Policy comparison on the holdout period (FR-04)</h6>
+<div><label class="form-label">Shortage penalty ×</label><input id="pm" type="number" step="0.5" min="0" value="1" class="form-control form-control-sm" style="width:90px"></div>
+<div><label class="form-label">Prep-cost ×</label><input id="pc" type="number" step="0.1" min="0.1" value="1" class="form-control form-control-sm" style="width:90px"></div>
+<div><label class="form-label">Perishability</label><input id="pp" type="number" step="0.05" min="0" max="1" placeholder="default" class="form-control form-control-sm" style="width:100px"></div><button class="btn btn-outline-secondary btn-sm" onclick="pol()">Re-simulate</button></div>
+<div class="row"><div class="col-lg-7"><div class="table-wrap"><table class="table table-sm" id="pt"></table></div></div><div class="col-lg-5"><div class="chart-box" style="height:230px"><canvas id="pc1"></canvas></div></div></div><div class="small text-muted mt-2" id="pn"></div></div>
+{% endblock %}
+{% block scripts %}<script>
+$('dt').value=tomorrow();fillItems('it');
+async function go(e){e.preventDefault();if(!mustValid('f'))return;const d=formData('f');try{const r=await api('/api/optimize',{method:'POST',body:d});$('res').style.display='block';
+ $('k').innerHTML=kpi('Predicted demand',num(r.predicted_demand,0)+' ('+num(r.demand_p10,0)+'–'+num(r.demand_p90,0)+')')+kpi('Recommended prep',r.recommended_prep+' units','')+kpi('Expected excess',num(r.expected_excess)+' units','warn')+kpi('Possible shortage',num(r.expected_shortage)+' units','bad')+kpi('Expected cost',rs(r.expected_cost))+kpi('Service level',num(r.service_level_pct,0)+'%');
+ $('ex').innerHTML=explainList(r.explanation)+`<div class="small">Waste cost ${rs(r.waste_cost)} + lost-sales cost ${rs(r.lost_sales_cost)} = ${rs(r.expected_cost)} (expected values, not guarantees). Stock in hand: ${r.available_stock}. Capacity: ${r.capacity}.</div>`;
+ $('ov').innerHTML=r.override?`<div class="alert alert-info mt-2 mb-0"><b>Manager override: ${r.override.qty} units</b> — expected cost ${rs(r.override.expected_cost)} (${r.override.cost_difference_vs_recommendation>=0?'+':''}${num(r.override.cost_difference_vs_recommendation,0)} vs recommendation), service level ${num(r.override.service_level_pct,0)}%. Override and reason saved.</div>`:'';
+ $('as').textContent='Assumptions: '+r.assumptions;}catch(x){}}
+async function pol(){const b={shortage_mult:$('pm').value,cost_mult:$('pc').value,perishability_override:$('pp').value};try{const r=await api('/api/policies',{method:'POST',body:b});
+ table('pt',[{t:'Policy',k:'policy'},{t:'Waste cost',f:x=>rs(x.waste_cost)},{t:'Lost-sales cost',f:x=>rs(x.lost_sales_cost)},{t:'Total',f:x=>'<b>'+rs(x.total_cost)+'</b>'},{t:'Fill rate',f:x=>num(x.fill_rate_pct)+'%'},{t:'Stock-out rate',f:x=>num(x.stockout_rate_pct)+'%'},{t:'vs P1',f:x=>rs(x.saving_vs_P1)}],r.totals);
+ chart('pc1','bar',r.totals.map(t=>t.policy.slice(0,2)),[{label:'Waste cost',data:r.totals.map(t=>t.waste_cost),color:'#dc3545'},{label:'Lost-sales cost',data:r.totals.map(t=>t.lost_sales_cost),color:'#f59e0b'}],{extra:{scales:{x:{stacked:true},y:{stacked:true}}}});
+ $('pn').textContent=`Horizon: ${r.horizon_days} service days (${r.period[0]} → ${r.period[1]}); demand basis: ${r.demand_basis}. ${r.assumptions}`;}catch(x){}}
+pol();</script>{% endblock %}

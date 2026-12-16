@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block sub %}Past optimiser recommendations and manager overrides, newest first.{% endblock %}
+{% block content %}
+<div class="cardx"><div class="d-flex flex-wrap gap-2 mb-2 align-items-center"><h6 class="me-auto mb-0">Recommendations</h6>
+<div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="ov" onchange="load()"><label class="form-check-label" for="ov">Overrides only</label></div>
+<a class="btn btn-sm btn-teal" id="dl" href="/api/recommendations?format=csv">Download CSV</a></div>
+<div class="table-wrap"><table class="table table-sm" id="t"></table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+async function load(){const o=$('ov').checked;$('dl').href='/api/recommendations?format=csv'+(o?'&overrides=1':'');const r=await api('/api/recommendations'+(o?'?overrides=1':''));
+ table('t',[{t:'Created',k:'created_at'},{t:'Item',k:'item'},{t:'Service',f:x=>esc(x.service_date)+' '+esc(x.meal_slot)},{t:'Forecast',f:x=>num(x.predicted,0)},{t:'Recommended',k:'recommended_prep'},
+ {t:'Exp. excess',f:x=>num(x.expected_excess)},{t:'Exp. shortage',f:x=>num(x.expected_shortage)},{t:'Exp. cost',f:x=>rs(x.expected_cost)},
+ {t:'Override',f:x=>x.override_qty===null?'':'<b>'+x.override_qty+'</b> (cost '+rs(x.override_cost)+')'},{t:'Reason',f:x=>esc(x.override_reason||'')}],r,'No recommendations yet – generate one in the Preparation Optimizer.');}
+load();</script>{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block sub %}Machine-learning demand prediction for one item, date and meal slot, with an 80% uncertainty range. This is predicted DEMAND, not the quantity to cook (see Preparation Optimizer).{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-4"><div class="cardx"><h6>Generate forecast</h6><form id="f" class="row g-2 needs-validation" novalidate onsubmit="go(event)">
+<div class="col-12"><label class="form-label">Food item</label><select class="form-select" name="item_id" id="it" required></select></div>
+<div class="col-6"><label class="form-label">Date</label><input type="date" class="form-control" name="service_date" id="dt" required></div>
+<div class="col-6"><label class="form-label">Meal slot</label><select class="form-select" name="meal_slot">{% for s in meal_slots %}<option>{{s}}</option>{% endfor %}</select></div>
+<div class="col-4"><label class="form-label">Weather</label><select class="form-select" name="weather"><option value="">Sunny (default)</option>{% for w in weather %}<option>{{w}}</option>{% endfor %}</select></div>
+<div class="col-4"><label class="form-label">Event</label><select class="form-select" name="event_flag"><option value="auto">From calendar</option><option value="1">Yes</option><option value="0">No</option></select></div>
+<div class="col-4"><label class="form-label">Exam</label><select class="form-select" name="exam_flag"><option value="auto">From calendar</option><option value="1">Yes</option><option value="0">No</option></select></div>
+<div class="col-12"><button class="btn btn-teal w-100">Predict demand</button></div></form>
+<div class="small text-muted mt-3" id="minfo"></div></div></div>
+<div class="col-lg-8"><div id="res" style="display:none"><div class="row g-3 mb-3" id="k"></div><div class="cardx"><h6>History and forecast</h6><div class="chart-box"><canvas id="c"></canvas></div></div>
+<div class="cardx"><h6>Why this forecast?</h6><div id="why"></div></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+$('dt').value=tomorrow();fillItems('it');
+api('/api/model',{},true).then(m=>{$('minfo').innerHTML=m.ready?`<b>Model:</b> ${esc(m.model_name)}<br><b>Version:</b> ${m.model_version}<br><b>Validation WAPE:</b> ${num(m.comparison[m.model_name].validation.WAPE)}% · <b>Test WAPE:</b> ${num(m.comparison[m.model_name].test.WAPE)}%<br><b>MAE (test):</b> ${num(m.comparison[m.model_name].test.MAE,2)} units · <b>RMSE:</b> ${num(m.comparison[m.model_name].test.RMSE,2)}`:'<span class="text-danger">No trained model. Run train_model.py or Settings → Retrain.</span>'});
+async function go(e){e.preventDefault();if(!mustValid('f'))return;try{const p=await api('/api/forecast',{method:'POST',body:formData('f')});$('res').style.display='block';
+ let act='Not available (future date)';if(p.actual){act=p.actual.units_sold+' sold'+(p.actual.stockout_flag?' <span class="badge badge-warning">sold out → demand may be higher</span>':'');}
+ $('k').innerHTML=kpi('Predicted demand',num(p.predicted,0)+' units')+kpi('80% range',num(p.lower,0)+' – '+num(p.upper,0))+kpi('Horizon',p.horizon_days+' day(s)')+kpi('Actual (if recorded)',act,p.actual?'warn':'');
+ const lab=p.history.map(h=>h.d).concat([p.date]);const hd=p.history.map(h=>h.s);const pad=Array(hd.length).fill(null);
+ chart('c','line',lab,[{label:'Actual sold',data:hd.concat([null]),color:'#0f2a43'},{label:'Forecast',data:pad.concat([p.predicted]),color:'#12a594',pr:7},{label:'Upper (80%)',data:pad.concat([p.upper]),color:'#f59e0b',pr:5},{label:'Lower (80%)',data:pad.concat([p.lower]),color:'#f59e0b',pr:5}]);
+ const rs_=p.reasons.length?p.reasons.map(r=>`${r.factor} (${r.value}) changes the forecast by about ${r.effect_units>0?'+':''}${r.effect_units} units compared with a normal day.`):['No special event, exam or weather effect applies — the forecast mainly follows recent same-weekday demand.'];
+ $('why').innerHTML=explainList(rs_)+`<div class="small text-muted">Model: ${esc(p.model_name)} ${p.model_version}. ${esc(p.uncertainty_note)}. These what-if effects describe the model's behaviour, not proven causes.</div>`;}catch(x){}}
+</script>{% endblock %}

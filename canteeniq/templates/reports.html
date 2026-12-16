@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block sub %}Download reports as CSV, Excel or PDF. Every report carries a data-origin note.{% endblock %}
+{% block content %}
+<div class="cardx"><div class="row g-2 mb-3"><div class="col-md-3"><label class="form-label">Report date (optional)</label><input type="date" class="form-control" id="rd"></div></div>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Report</th><th>What it contains</th><th>Download</th></tr></thead><tbody id="b"></tbody></table></div></div>
+<div class="cardx"><h6>Preview</h6><div class="small text-muted" id="pn"></div><div class="table-wrap"><table class="table table-sm" id="pv"></table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const R=[['daily','Daily report','Prepared, sold, leftover, waste % and censored records for one day'],['weekly','Weekly report','Last 7 days by item'],['monthly','Monthly report','Last 30 days by item'],['forecast','Demand forecast report','Next-service forecasts with 80% ranges'],['waste','Waste analysis report','Waste %, cost, risk and suggestions'],['inventory','Inventory report','Stock levels, status and reconciliation check'],['preparation','Preparation recommendation report','Recommended preparation per item and slot']];
+$('b').innerHTML=R.map(r=>`<tr><td><b>${r[1]}</b></td><td class="small text-muted">${r[2]}</td><td><button class="btn btn-sm btn-outline-secondary" onclick="prev('${r[0]}')">Preview</button> <a class="btn btn-sm btn-teal" onclick="dl('${r[0]}','csv')">CSV</a> <a class="btn btn-sm btn-teal" onclick="dl('${r[0]}','xlsx')">Excel</a> <a class="btn btn-sm btn-teal" onclick="dl('${r[0]}','pdf')">PDF</a></td></tr>`).join('');
+const q=()=>$('rd').value?'?date='+$('rd').value:'';
+function dl(k,f){window.location='/api/report/'+k+'.'+f+q();}
+async function prev(k){const r=await api('/api/report/'+k+'.json'+q());$('pn').innerHTML=r.notes.map(esc).join('<br>');const c=r.rows.length?Object.keys(r.rows[0]).map(x=>({t:x,k:x})):[];table('pv',c,r.rows,'No rows');}
+</script>{% endblock %}

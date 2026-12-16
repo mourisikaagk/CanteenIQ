@@ -1,0 +1,9 @@
+{% extends "auth_base.html" %}{% set title = 'Create account' %}
+{% block body %}<p class="small text-muted">You need an <b>invite code</b> from a manager. New accounts are read-only <b>viewer</b> accounts.</p>
+<form method="post" autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="mb-3"><label class="form-label">Invite code</label><input class="form-control text-uppercase" name="invite_code" required placeholder="XXXX-XXXX-XXXX" maxlength="20" autofocus></div>
+<div class="mb-3"><label class="form-label">Username (3–32 letters, digits . - _)</label><input class="form-control" name="username" required minlength="3" maxlength="32"></div>
+<div class="mb-3"><label class="form-label">Email (optional)</label><input class="form-control" type="email" name="email" maxlength="120"></div>
+<div class="mb-3"><label class="form-label">Password (min 8 characters)</label><input class="form-control" type="password" name="password" required minlength="8" autocomplete="new-password"></div>
+<div class="mb-3"><label class="form-label">Confirm password</label><input class="form-control" type="password" name="confirm" required minlength="8" autocomplete="new-password"></div>
+<button class="btn btn-teal w-100">Create account</button><div class="text-center mt-3 small"><a href="/login">Back to sign in</a></div></form>{% endblock %}

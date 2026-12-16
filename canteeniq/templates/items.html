@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block sub %}Prices, costs, capacity and perishability drive the optimiser's cost matrix.{% endblock %}
+{% block content %}
+<div class="cardx"><div class="d-flex justify-content-between mb-2"><h6>Menu items</h6><button class="btn btn-teal btn-sm" onclick="openForm()"><i class="bi bi-plus-lg"></i> Add item</button></div>
+<div class="table-wrap"><table class="table table-hover" id="t"></table></div></div>
+<div class="cardx" id="histbox" style="display:none"><h6 id="histtitle">Historical demand</h6><div class="chart-box"><canvas id="hc"></canvas></div></div>
+<div class="modal fade" id="m"><div class="modal-dialog"><form class="modal-content needs-validation" id="f" novalidate onsubmit="save(event)"><div class="modal-header"><h6 class="modal-title" id="mt">Food item</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body row g-3"><input type="hidden" name="id">
+<div class="col-12"><label class="form-label">Name</label><input class="form-control" name="name" required maxlength="60"></div>
+<div class="col-6"><label class="form-label">Selling price (Rs)</label><input type="number" step="0.01" min="0.01" class="form-control" name="selling_price" required></div>
+<div class="col-6"><label class="form-label">Preparation cost (Rs/unit)</label><input type="number" step="0.01" min="0" class="form-control" name="prep_cost" required></div>
+<div class="col-6"><label class="form-label">Capacity (units per service)</label><input type="number" min="1" step="1" class="form-control" name="capacity" required></div>
+<div class="col-6"><label class="form-label">Perishability (0 = durable, 1 = very perishable)</label><input type="number" step="0.01" min="0" max="1" class="form-control" name="perishability" required></div>
+<div class="col-6"><label class="form-label">Shelf life (hours)</label><input type="number" min="1" class="form-control" name="shelf_life_hours" value="6" required></div>
+<div class="col-6"><label class="form-label">Shortage penalty (Rs/unit goodwill)</label><input type="number" step="0.01" min="0" class="form-control" name="shortage_penalty" value="0"></div></div>
+<div class="modal-footer"><button class="btn btn-teal">Save</button></div></form></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const modal=()=>bootstrap.Modal.getOrCreateInstance($('m'));let items=[];
+async function load(){items=await api('/api/items');table('t',[{t:'Item',k:'name'},{t:'Price',f:r=>'Rs '+num(r.selling_price,2)},{t:'Prep cost',f:r=>'Rs '+num(r.prep_cost,2)},{t:'Capacity',k:'capacity'},{t:'Perishability',k:'perishability'},{t:'Shelf life (h)',k:'shelf_life_hours'},{t:'Penalty',f:r=>num(r.shortage_penalty,2)},{t:'Records',k:'records'},
+ {t:'',f:r=>`<button class="btn btn-sm btn-outline-secondary" onclick="hist(${r.id})">Demand</button> <button class="btn btn-sm btn-outline-primary" onclick="openForm(${r.id})">Edit</button> <button class="btn btn-sm btn-outline-danger" onclick="del(${r.id})">Delete</button>`}],items);}
+function openForm(id){const f=$('f');f.reset();f.classList.remove('was-validated');f.elements['id'].value='';const it=items.find(x=>x.id===id);if(it)for(const k of ['name','selling_price','prep_cost','capacity','perishability','shelf_life_hours','shortage_penalty'])f.elements[k].value=it[k];f.elements['id'].value=id||'';modal().show();}
+async function save(e){e.preventDefault();if(!mustValid('f'))return;const d=formData('f');const id=d.id;delete d.id;
+ try{await api(id?'/api/items/'+id:'/api/items',{method:id?'PUT':'POST',body:d});toast('Saved');modal().hide();load();}catch(x){}}
+async function del(id){if(!confirm('Delete this item?'))return;try{await api('/api/items/'+id,{method:'DELETE'},true);load();}catch(e){if(e.message.includes('Confirm')&&confirm(e.message)){await api('/api/items/'+id+'?force=1',{method:'DELETE'});load();}else toast(e.message,'danger');}}
+async function hist(id){const h=await api('/api/items/'+id+'/history');const it=items.find(x=>x.id===id);$('histbox').style.display='block';$('histtitle').textContent='Historical demand – '+it.name;
+ chart('hc','line',h.map(x=>x.service_date),[{label:'Sold',data:h.map(x=>x.sold),color:'#12a594'},{label:'Prepared',data:h.map(x=>x.prepared),color:'#0f2a43'}]);$('histbox').scrollIntoView({behavior:'smooth'});}
+load();</script>{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block sub %}Record or import daily services. Every record is validated (prepared = sold + leftover). Synthetic and genuine records stay labelled separately.{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-6"><div class="cardx"><h6>Record a service</h6><form id="f" class="row g-2 needs-validation" novalidate onsubmit="add(event)">
+<div class="col-6"><label class="form-label">Date</label><input type="date" class="form-control" name="service_date" id="dt" required></div>
+<div class="col-6"><label class="form-label">Meal slot</label><select class="form-select" name="meal_slot">{% for s in meal_slots %}<option>{{s}}</option>{% endfor %}</select></div>
+<div class="col-12"><label class="form-label">Item</label><select class="form-select" name="item_id" id="it" required></select></div>
+<div class="col-4"><label class="form-label">Prepared</label><input type="number" min="0" class="form-control" name="units_prepared" required></div>
+<div class="col-4"><label class="form-label">Sold</label><input type="number" min="0" class="form-control" name="units_sold" required></div>
+<div class="col-4"><label class="form-label">Leftover</label><input type="number" min="0" class="form-control" name="leftover_units" required></div>
+<div class="col-4"><label class="form-label">Other disposal</label><input type="number" min="0" class="form-control" name="other_disposal" value="0"></div>
+<div class="col-4"><label class="form-label">Weather</label><select class="form-select" name="weather">{% for w in weather %}<option>{{w}}</option>{% endfor %}</select></div>
+<div class="col-4"><label class="form-label">Sold out early?</label><select class="form-select" name="stockout_flag"><option value="">Auto-detect</option><option value="1">Yes (censored)</option><option value="0">No</option></select></div>
+<div class="col-6 form-check ms-2"><input type="checkbox" class="form-check-input" name="event_flag" value="1" id="e1"><label class="form-check-label" for="e1">Special event</label></div>
+<div class="col-5 form-check"><input type="checkbox" class="form-check-input" name="exam_flag" value="1" id="e2"><label class="form-check-label" for="e2">Exam period</label></div>
+<div class="col-12 form-check ms-2"><input type="checkbox" class="form-check-input" name="deduct_stock" value="1" id="e3"><label class="form-check-label" for="e3">Deduct sold units from inventory stock</label></div>
+<div class="col-12"><button class="btn btn-teal">Save record</button></div></form></div></div>
+<div class="col-lg-6"><div class="cardx"><h6>Import CSV / Excel</h6><p class="small text-muted">Columns: service_date (or date), meal_slot, item, units_prepared (or prepared), units_sold (sold), leftover_units (leftover); optional weather, event_flag, exam_flag, stockout_flag. Items must already exist.</p>
+<form id="imp" class="row g-2" onsubmit="imp(event)"><div class="col-12"><input type="file" class="form-control" name="file" accept=".csv,.xlsx,.xls" required></div>
+<div class="col-6"><select class="form-select" name="origin"><option value="observed">Genuine observed data</option><option value="import">Other import</option></select></div>
+<div class="col-6 form-check pt-2 ps-5"><input type="checkbox" class="form-check-input" name="validate_only" value="1" id="vo" checked><label class="form-check-label" for="vo">Validate only (don't save)</label></div>
+<div class="col-12"><button class="btn btn-teal">Validate / import</button> <span class="small text-muted ms-2">Template file: data/observed/observed_spot_counts_template.csv</span></div></form><div id="impres" class="mt-3 small"></div></div>
+<div class="cardx"><h6>Event / exam / closure calendar (manual correction, NFR-03)</h6><form id="cf" class="row g-2" onsubmit="cal(event)"><div class="col-6"><input type="date" class="form-control" name="service_date" required></div><div class="col-6"><input class="form-control" name="note" placeholder="Note"></div>
+<div class="col-4 form-check ms-2"><input type="checkbox" class="form-check-input" name="event_flag" value="1" id="c1"><label for="c1" class="form-check-label">Event</label></div><div class="col-3 form-check"><input type="checkbox" class="form-check-input" name="exam_flag" value="1" id="c2"><label for="c2" class="form-check-label">Exam</label></div><div class="col-4 form-check"><input type="checkbox" class="form-check-input" name="closed" value="1" id="c3"><label for="c3" class="form-check-label">Closed</label></div>
+<div class="col-12"><button class="btn btn-outline-secondary btn-sm">Save calendar day</button></div></form></div></div></div>
+<div class="cardx"><div class="d-flex gap-2 mb-2 flex-wrap"><h6 class="me-auto">Records</h6><select class="form-select form-select-sm w-auto" id="fi" onchange="load()"></select><select class="form-select form-select-sm w-auto" id="fo" onchange="load()"><option value="">All origins</option><option value="synthetic">Synthetic</option><option value="observed">Observed</option><option value="manual">Manual</option><option value="import">Import</option></select></div>
+<div class="table-wrap"><table class="table table-sm" id="t"></table></div></div>
+<div class="cardx"><h6>Flagged calendar days</h6><div class="table-wrap" style="max-height:260px"><table class="table table-sm" id="ct"></table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+$('dt').value=new Date().toISOString().slice(0,10);
+async function load(){const q=new URLSearchParams({limit:200});if($('fi').value)q.set('item_id',$('fi').value);if($('fo').value)q.set('origin',$('fo').value);const r=await api('/api/demand?'+q);
+ table('t',[{t:'Date',k:'service_date'},{t:'Item',k:'item'},{t:'Slot',k:'meal_slot'},{t:'Prep',k:'units_prepared'},{t:'Sold',k:'units_sold'},{t:'Left',k:'leftover_units'},{t:'Weather',k:'weather'},{t:'Ev',k:'event_flag'},{t:'Exam',k:'exam_flag'},{t:'Sold out',f:r=>r.stockout_flag?badge('censored','warning'):''},{t:'Origin',f:r=>badge(r.data_origin,r.data_origin==='synthetic'?'Low':'OK')},{t:'',f:r=>`<button class="btn btn-sm btn-link text-danger" onclick="del(${r.id})"><i class="bi bi-trash"></i></button>`}],r);
+ const c=await api('/api/calendar?flagged=1');table('ct',[{t:'Date',k:'service_date'},{t:'Event',k:'event_flag'},{t:'Exam',k:'exam_flag'},{t:'Closed',k:'closed'},{t:'Note',k:'note'},{t:'Origin',k:'data_origin'}],c);}
+(async()=>{await fillItems('it');await fillItems('fi',true);load();})();
+async function add(e){e.preventDefault();if(!mustValid('f'))return;const d=formData('f');d.event_flag=$('e1').checked?1:0;d.exam_flag=$('e2').checked?1:0;d.deduct_stock=$('e3').checked?1:0;try{const r=await api('/api/demand',{method:'POST',body:d});toast('Record saved'+(r.deducted!==undefined?' · stock reduced by '+r.deducted:''));if(r.warning)toast(r.warning,'warning');load();}catch(x){}}
+async function del(id){if(confirm('Delete this record?')){await api('/api/demand/'+id,{method:'DELETE'});load();}}
+async function imp(e){e.preventDefault();const fd=new FormData($('imp'));if(!$('vo').checked)fd.delete('validate_only');try{const r=await api('/api/demand/import',{method:'POST',body:fd});
+ $('impres').innerHTML=`<div class="alert alert-${r.rows_rejected?'warning':'success'} py-2">${r.dry_run?'<b>Validation only.</b> ':''}Rows: ${r.rows_total} · valid: ${r.rows_ok} · rejected: ${r.rows_rejected} · imported: ${r.rows_imported} · skipped existing: ${r.rows_skipped_existing}</div>`+(r.issues.length?`<div class="table-wrap" style="max-height:200px"><table class="table table-sm"><tr><th>Row</th><th>Level</th><th>Issue</th></tr>${r.issues.map(i=>`<tr><td>${i.row}</td><td>${i.level}</td><td>${esc(i.issue)}</td></tr>`).join('')}</table></div>`:'');if(!r.dry_run)load();}catch(x){}}
+async function cal(e){e.preventDefault();const d=formData('cf');for(const k of ['event_flag','exam_flag','closed'])d[k]=$('cf')[k].checked?1:0;try{await api('/api/calendar',{method:'POST',body:d});toast('Calendar updated');load();}catch(x){}}
+</script>{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block sub %}Cost assumptions, data policy and model retraining. Retraining happens only when you press the button.{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-6"><div class="cardx"><h6>Application settings</h6><form id="f" class="row g-2" onsubmit="save(event)">
+<div class="col-12"><label class="form-label">Shortage-penalty multiplier (scales each item's goodwill penalty)</label><input type="number" step="0.1" min="0" class="form-control" name="shortage_penalty_multiplier"></div>
+<div class="col-12"><label class="form-label">Waste alert threshold (% of preparation)</label><input type="number" step="1" min="0" class="form-control" name="waste_alert_pct"></div>
+<div class="col-12"><label class="form-label">Include SYNTHETIC records when training (1 = yes, 0 = genuine data only)</label><input type="number" min="0" max="1" class="form-control" name="include_synthetic_in_training"></div>
+<div class="col-6"><label class="form-label">Minimum training days</label><input type="number" min="1" class="form-control" name="min_training_days"></div>
+<div class="col-6"><label class="form-label">Forecast horizon limit (days)</label><input type="number" min="1" class="form-control" name="forecast_horizon_limit_days"></div>
+<div class="col-12"><button class="btn btn-teal">Save settings</button></div></form></div></div>
+<div class="col-lg-6"><div class="cardx"><h6>Model retraining</h6><p class="small text-muted">Retrains Baselines, Random Forest and Gradient Boosting on all data in the database using the chronological split, then saves the best model with Joblib. Takes about 30–60 seconds.</p><button class="btn btn-teal" onclick="retrain()"><i class="bi bi-arrow-repeat"></i> Retrain model now</button><div id="rt" class="mt-2 small"></div></div>
+<div class="cardx"><h6>Database backup</h6><p class="small text-muted">Downloads a full copy of the database (records, settings, users incl. password hashes). Managers only; keep the file private. Restore with <code>python admin_tools.py restore FILE</code> while the app is stopped.</p><a class="btn btn-outline-secondary btn-sm" href="/api/backup"><i class="bi bi-download"></i> Download backup</a></div>
+<div class="cardx"><h6>Data in the database</h6><div class="table-wrap"><table class="table table-sm" id="o"></table></div><div class="small text-muted">Synthetic = simulated demonstration data. Observed = genuine counts imported by you.</div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+async function load(){const s=await api('/api/settings');for(const k in s)if($('f')[k])$('f')[k].value=s[k];table('o',[{t:'Origin',k:'data_origin'},{t:'Records',k:'n'},{t:'From',k:'first_date'},{t:'To',k:'last_date'}],s.data_origins);}
+async function save(e){e.preventDefault();try{await api('/api/settings',{method:'POST',body:formData('f')});toast('Settings saved');}catch(x){}}
+async function retrain(){if(!confirm('Retrain the model now?'))return;try{const r=await api('/api/model/retrain',{method:'POST'});$('rt').innerHTML=`<span class="text-success">Done. Selected: ${esc(r.model_name)} (${r.version}).</span>`;toast('Model retrained');}catch(x){$('rt').innerHTML=`<span class="text-danger">${esc(x.message)}</span>`;}}
+load();</script>{% endblock %}

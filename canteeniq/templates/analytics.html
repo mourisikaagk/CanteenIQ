@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block sub %}Historical patterns. Sales understate demand on sold-out days (censoring), so read the demand charts with that in mind.{% endblock %}
+{% block content %}
+<div class="cardx"><div class="row g-2"><div class="col-md-3"><select class="form-select" id="fi" onchange="load()"></select></div><div class="col-md-3"><select class="form-select" id="fs" onchange="load()"><option value="">Both slots</option>{% for s in meal_slots %}<option>{{s}}</option>{% endfor %}</select></div><div class="col-md-3"><select class="form-select" id="fd" onchange="load()"><option value="">All history</option><option value="90">Last 90 days</option><option value="30">Last 30 days</option></select></div></div></div>
+<div class="row">{% for id,t in [('daily','Daily demand trend (sold / prepared / leftover)'),('monthly','Monthly demand trend'),('popularity','Item popularity (units sold)'),('slot','Meal-slot comparison'),('weekday','Weekday vs weekend'),('exam','Exam period vs normal'),('event','Event days vs normal'),('waste_trend','Food-waste trend (% of preparation)')] %}
+<div class="col-lg-{{ 12 if id=='daily' else 6 }}"><div class="cardx"><h6>{{t}}</h6><div class="chart-box"><canvas id="c_{{id}}"></canvas></div><div class="small text-muted" id="n_{{id}}"></div></div></div>{% endfor %}</div>
+{% endblock %}
+{% block scripts %}<script>
+fillItems('fi',true).then(load);
+async function load(){const q=new URLSearchParams();if($('fi').value){const o=$('fi').selectedOptions[0].text;q.set('item',o);}if($('fs').value)q.set('slot',$('fs').value);if($('fd').value)q.set('days',$('fd').value);
+ const kinds={daily:'line',monthly:'bar',popularity:'bar',slot:'bar',weekday:'bar',exam:'bar',event:'bar',waste_trend:'line'};
+ for(const k in kinds){const d=await api(`/api/analytics/${k}?`+q,{},true);const cols=['#12a594','#0f2a43','#dc3545'];
+  chart('c_'+k,kinds[k],d.labels,Object.keys(d.series).map((n,i)=>({label:n,data:d.series[n],color:cols[i%3]})),{legend:true});$('n_'+k).textContent=d.note||'';}}
+</script>{% endblock %}

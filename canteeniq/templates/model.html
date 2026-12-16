@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block sub %}All numbers are produced by the training run (chronological 70/15/15 split). Metrics use sales on uncensored records only.{% endblock %}
+{% block content %}
+<div class="synth-banner" id="mnote"></div>
+<div class="row g-3 mb-3" id="k"></div>
+<div class="cardx"><h6>Model comparison</h6><div class="table-wrap"><table class="table table-sm" id="t"></table></div>
+<div class="small text-muted mt-2"><b>MAE</b> = average miss in units (smaller is better). <b>RMSE</b> = like MAE but punishes big misses more. <b>WAPE</b> = total absolute error ÷ total demand (%), easy to compare across items. The model is <b>selected on validation</b>; the test period is reported as an honest final check.</div></div>
+<div class="cardx"><h6>Actual vs predicted – test period (total units per day)</h6><div class="chart-box"><canvas id="c"></canvas></div></div>
+<div class="row"><div class="col-lg-6"><div class="cardx"><h6>Three largest test errors</h6><table class="table table-sm" id="w"></table></div></div>
+<div class="col-lg-6"><div class="cardx"><h6>Data &amp; validity notes</h6><div id="d" class="small"></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+(async()=>{const m=await api('/api/model');if(!m.ready){$('k').innerHTML='<div class="col"><div class="alert alert-warning">No trained model yet.</div></div>';return;}
+ $('mnote').innerHTML=m.data_includes_synthetic?'<b>Data notice:</b> this model was trained on data that include <b>synthetic (simulated) records</b> – origins: '+esc(JSON.stringify(m.origins))+'. Accuracy shown reflects simulated patterns, not real canteen performance.':'Trained on genuine records only.';$('k').innerHTML=kpi('Selected model',esc(m.model_name).replace(' Regressor',''))+kpi('Version',m.model_version)+kpi('Trained',m.trained_at.slice(0,10))+kpi('Train period',m.split.train.join(' → '))+kpi('Validation',m.split.validation.join(' → '))+kpi('Test period',m.split.test.join(' → '));
+ const rows=[];for(const n in m.comparison)for(const s of ['validation','test'])rows.push({n,s,...m.comparison[n][s],sel:n===m.model_name});
+ table('t',[{t:'Model',f:r=>esc(r.n)+(r.sel?' ★':'')},{t:'Split',k:'s'},{t:'MAE',f:r=>num(r.MAE,2)},{t:'RMSE',f:r=>num(r.RMSE,2)},{t:'WAPE %',f:r=>num(r.WAPE,2)},{t:'Rows',k:'n'}],rows);
+ const s=m.series_test;chart('c','line',s.dates,[{label:'Actual (demand estimate)',data:s.actual,color:'#0f2a43'},{label:'Predicted',data:s.predicted,color:'#12a594'}]);
+ table('w',[{t:'Date',k:'date'},{t:'Item',k:'item'},{t:'Slot',k:'slot'},{t:'Actual',k:'actual'},{t:'Predicted',k:'predicted'},{t:'Abs error',k:'abs_error'}],m.worst_examples);
+ const dg=m.synthetic_diagnostics||{};$('d').innerHTML=explainList([m.note,m.metric_scope,'Censored (sold-out) records in training data: '+m.censored_share_pct+'%.','Data origins used: '+JSON.stringify(m.origins),
+ ...(dg.note?['Synthetic-only diagnostic: error vs hidden true demand (all rows) = '+dg.wape_vs_true_demand_all_rows+'% WAPE; 80% interval covers true demand '+dg.interval_80pct_coverage_vs_true_demand+'% of the time.','On sold-out rows the censoring-aware demand estimate has MAE '+dg.censoring_aware_estimate_MAE_on_censored+' vs '+dg.naive_sales_as_demand_MAE_on_censored+' if sales were wrongly used as demand (AT-01).']:[])]);})();
+</script>{% endblock %}

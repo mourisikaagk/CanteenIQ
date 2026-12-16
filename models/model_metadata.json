@@ -1,0 +1,375 @@
+{
+  "model_version": "v20261216-161026",
+  "model_name": "Random Forest Regressor",
+  "trained_at": "2026-12-16T16:10:26",
+  "selected_on": "validation WAPE (lowest)",
+  "features": [
+    "dow",
+    "month",
+    "dom",
+    "is_weekend",
+    "event_flag",
+    "exam_flag",
+    "lag1",
+    "lag7",
+    "lag14",
+    "roll7",
+    "roll28",
+    "sn4",
+    "item_hist_mean",
+    "item",
+    "meal_slot",
+    "weather"
+  ],
+  "split": {
+    "train": [
+      "2025-12-14",
+      "2026-08-23"
+    ],
+    "validation": [
+      "2026-08-24",
+      "2026-10-18"
+    ],
+    "test": [
+      "2026-10-19",
+      "2026-12-12"
+    ]
+  },
+  "rows": {
+    "train": 5000,
+    "validation": 1100,
+    "test": 1080
+  },
+  "comparison": {
+    "Seasonal-naive baseline (same weekday, last 4 weeks)": {
+      "validation": {
+        "MAE": 3.0510444419589167,
+        "RMSE": 5.11762003871561,
+        "WAPE": 10.61870609502842,
+        "n": 666
+      },
+      "test": {
+        "MAE": 3.476159679662961,
+        "RMSE": 5.735774605765042,
+        "WAPE": 12.051299852978525,
+        "n": 734
+      }
+    },
+    "Rolling 7-day mean baseline": {
+      "validation": {
+        "MAE": 6.589627087198792,
+        "RMSE": 10.760685574978961,
+        "WAPE": 22.93421634654262,
+        "n": 666
+      },
+      "test": {
+        "MAE": 5.8841006326047225,
+        "RMSE": 9.702217149980756,
+        "WAPE": 20.39925309055293,
+        "n": 734
+      }
+    },
+    "Random Forest Regressor": {
+      "validation": {
+        "MAE": 2.8028192130305087,
+        "RMSE": 4.626327972167748,
+        "WAPE": 9.754795128962787,
+        "n": 666
+      },
+      "test": {
+        "MAE": 3.5205113244641675,
+        "RMSE": 5.667531119424319,
+        "WAPE": 12.205060042304455,
+        "n": 734
+      }
+    },
+    "Gradient Boosting Regressor": {
+      "validation": {
+        "MAE": 2.868146826253794,
+        "RMSE": 4.613184088378836,
+        "WAPE": 9.9821581641149,
+        "n": 666
+      },
+      "test": {
+        "MAE": 3.525714923044055,
+        "RMSE": 5.535803851111017,
+        "WAPE": 12.22310010161693,
+        "n": 734
+      }
+    }
+  },
+  "importance": {
+    "dow": 1.35,
+    "month": 0.38,
+    "dom": 0.1,
+    "is_weekend": 0.12,
+    "event_flag": 0.67,
+    "exam_flag": 0.17,
+    "lag1": 1.09,
+    "lag7": 0.09,
+    "lag14": 0.0,
+    "roll7": 0.33,
+    "roll28": 0.49,
+    "sn4": 95.0,
+    "item_hist_mean": 0.09,
+    "item": 0.05,
+    "meal_slot": 0.0,
+    "weather": 0.05
+  },
+  "breakdown": {
+    "by_item": {
+      "Curd Rice": 10.84,
+      "Dosa": 10.06,
+      "Idli": 10.73,
+      "Lemon Rice": 13.03,
+      "Meals": 10.44,
+      "Pongal": 12.53,
+      "Poori": 11.84,
+      "Samosa": 16.03,
+      "Tea": 14.44,
+      "Veg Biryani": 11.23
+    },
+    "by_meal_slot": {
+      "Breakfast": 12.43,
+      "Lunch": 11.98
+    },
+    "by_weekend": {
+      "0": 12.58,
+      "1": 10.59
+    },
+    "by_exam": {
+      "0.0": 12.41,
+      "1.0": 8.56
+    },
+    "by_event": {
+      "0.0": 12.37,
+      "1.0": 5.81
+    },
+    "by_weather": {
+      "Cloudy": 12.45,
+      "Rainy": 11.06,
+      "Sunny": 12.16
+    }
+  },
+  "worst_examples": [
+    {
+      "date": "2026-11-14",
+      "item": "Tea",
+      "slot": "Breakfast",
+      "actual": 43,
+      "predicted": 73.4,
+      "abs_error": 30.4
+    },
+    {
+      "date": "2026-11-11",
+      "item": "Tea",
+      "slot": "Breakfast",
+      "actual": 73,
+      "predicted": 100.3,
+      "abs_error": 27.3
+    },
+    {
+      "date": "2026-11-03",
+      "item": "Tea",
+      "slot": "Breakfast",
+      "actual": 78,
+      "predicted": 105.1,
+      "abs_error": 27.1
+    }
+  ],
+  "interval": {
+    "p10_ratio": 0.8216335513731902,
+    "p90_ratio": 1.2002705221039396,
+    "method": "empirical residual ratios on validation"
+  },
+  "synthetic_diagnostics": {
+    "wape_vs_true_demand_all_rows": 12.24,
+    "interval_80pct_coverage_vs_true_demand": 76.9,
+    "censored_rows_test": 346,
+    "naive_sales_as_demand_MAE_on_censored": 4.32,
+    "censoring_aware_estimate_MAE_on_censored": 3.15,
+    "note": "Computed only because the data are synthetic and the true demand is known."
+  },
+  "data_includes_synthetic": true,
+  "origins": {
+    "synthetic": 7200
+  },
+  "censored_share_pct": 34.5,
+  "censoring_rel_sigma": 0.128,
+  "metric_scope": "MAE/RMSE/WAPE computed on UNCENSORED rows only (sales = true demand). Seed=42.",
+  "settings": {
+    "Random Forest Regressor": "n_estimators=200,max_depth=14,min_samples_leaf=3,seed=42",
+    "Gradient Boosting Regressor": "n_estimators=300,learning_rate=0.05,max_depth=3,subsample=0.8,seed=42"
+  },
+  "series_test": {
+    "dates": [
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-10-31",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-12"
+    ],
+    "actual": [
+      791.5,
+      772.4,
+      816.5,
+      778.1,
+      709.4,
+      567.5,
+      306.3,
+      665.6,
+      584.2,
+      734.8,
+      674.7,
+      694.7,
+      509.5,
+      681.3,
+      668.4,
+      676.5,
+      688.5,
+      704.2,
+      548.1,
+      346.0,
+      722.4,
+      837.7,
+      623.0,
+      665.7,
+      571.7,
+      445.4,
+      302.0,
+      654.7,
+      712.8,
+      711.4,
+      601.8,
+      590.5,
+      423.0,
+      308.7,
+      685.1,
+      786.1,
+      720.4,
+      678.0,
+      635.1,
+      494.9,
+      298.4,
+      699.0,
+      720.9,
+      726.2,
+      750.0,
+      727.9,
+      501.0,
+      311.3,
+      785.8,
+      813.4,
+      811.2,
+      837.9,
+      699.6,
+      481.0
+    ],
+    "predicted": [
+      752.7,
+      760.2,
+      756.3,
+      744.7,
+      691.1,
+      515.7,
+      324.7,
+      734.0,
+      747.4,
+      723.0,
+      730.6,
+      688.6,
+      519.8,
+      759.7,
+      753.5,
+      756.8,
+      744.8,
+      707.9,
+      520.5,
+      339.6,
+      753.1,
+      782.9,
+      782.3,
+      726.4,
+      695.1,
+      501.6,
+      328.0,
+      728.7,
+      707.8,
+      726.6,
+      698.0,
+      655.3,
+      492.8,
+      308.6,
+      702.2,
+      764.5,
+      714.7,
+      679.6,
+      641.1,
+      462.1,
+      316.8,
+      692.2,
+      729.3,
+      728.8,
+      700.6,
+      681.4,
+      511.2,
+      330.5,
+      726.2,
+      770.9,
+      755.6,
+      770.2,
+      705.6,
+      501.9
+    ]
+  },
+  "note": "Trained on SYNTHETIC data"
+}
